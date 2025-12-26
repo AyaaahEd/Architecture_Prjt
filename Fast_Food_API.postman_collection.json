@@ -1,0 +1,929 @@
+{
+	"info": {
+		"_postman_id": "fast-food-microservices-api",
+		"name": "Fast Food Microservices API",
+		"description": "Collection complète pour tester tous les endpoints du projet Fast Food Microservices.\n\n**Configuration requise:**\n- Gateway Service sur le port 8888\n- Discovery Service (Eureka) sur le port 8761\n- Tous les microservices doivent être enregistrés dans Eureka\n\n**Authentification:**\n- Les routes `/auth/**` sont publiques\n- Toutes les autres routes nécessitent un token JWT dans le header `Authorization: Bearer <token>`",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8888",
+			"type": "string"
+		},
+		{
+			"key": "authToken",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{authToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "Auth Service",
+			"description": "Endpoints d'authentification (routes publiques)",
+			"item": [
+				{
+					"name": "Register - Inscription utilisateur",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"john_doe\",\n    \"email\": \"john@example.com\",\n    \"password\": \"password123\",\n    \"role\": \"CLIENT\",\n    \"phone\": \"+33612345678\",\n    \"address\": \"123 Rue de Paris, 75001 Paris\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "register"]
+						},
+						"description": "Inscription d'un nouvel utilisateur. Roles disponibles: CLIENT, RESTAURANT_OWNER, DRIVER, ADMIN"
+					},
+					"response": []
+				},
+				{
+					"name": "Token - Obtenir un JWT",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.token) {",
+									"    pm.collectionVariables.set(\"authToken\", jsonData.token);",
+									"    console.log(\"Token saved to collection variables\");",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"john_doe\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/token",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "token"]
+						},
+						"description": "Obtention d'un token JWT. Le token est automatiquement sauvegardé dans les variables de collection."
+					},
+					"response": []
+				},
+				{
+					"name": "Validate - Valider un token",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/validate?token={{authToken}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "validate"],
+							"query": [
+								{
+									"key": "token",
+									"value": "{{authToken}}"
+								}
+							]
+						},
+						"description": "Validation d'un token JWT"
+					},
+					"response": []
+				},
+				{
+					"name": "User Info - Infos utilisateur",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/user/john_doe",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "user", "john_doe"]
+						},
+						"description": "Récupère les informations d'un utilisateur par son nom d'utilisateur"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Restaurant Service",
+			"description": "Gestion des restaurants (routes protégées)",
+			"item": [
+				{
+					"name": "Restaurants",
+					"item": [
+						{
+							"name": "Get All Restaurants",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants"]
+								},
+								"description": "Liste tous les restaurants"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Restaurant by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/1",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "1"]
+								},
+								"description": "Récupère un restaurant par son ID"
+							},
+							"response": []
+						},
+						{
+							"name": "Create Restaurant",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Le Gourmet\",\n    \"description\": \"Restaurant gastronomique français\",\n    \"address\": \"10 Avenue des Champs-Élysées, 75008 Paris\",\n    \"phone\": \"+33145678901\",\n    \"email\": \"contact@legourmet.fr\",\n    \"cuisineType\": \"FRENCH\",\n    \"isOpen\": true,\n    \"ownerId\": 1\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants"]
+								},
+								"description": "Crée un nouveau restaurant"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Restaurant",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Le Gourmet - Mise à jour\",\n    \"description\": \"Restaurant gastronomique français - Nouvelle direction\",\n    \"address\": \"10 Avenue des Champs-Élysées, 75008 Paris\",\n    \"phone\": \"+33145678901\",\n    \"email\": \"nouveau@legourmet.fr\",\n    \"cuisineType\": \"FRENCH\",\n    \"isOpen\": true\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/1",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "1"]
+								},
+								"description": "Met à jour un restaurant existant"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Restaurant",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/1",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "1"]
+								},
+								"description": "Supprime un restaurant"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Open Restaurants",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/open",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "open"]
+								},
+								"description": "Liste les restaurants actuellement ouverts"
+							},
+							"response": []
+						},
+						{
+							"name": "Toggle Restaurant Status",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/1/toggle",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "1", "toggle"]
+								},
+								"description": "Ouvre ou ferme un restaurant"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Menu Items (via Restaurant)",
+					"item": [
+						{
+							"name": "Get Restaurant Menu",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/1/menu",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "1", "menu"]
+								},
+								"description": "Récupère le menu complet d'un restaurant"
+							},
+							"response": []
+						},
+						{
+							"name": "Get Available Menu Items",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/1/menu/available",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "1", "menu", "available"]
+								},
+								"description": "Récupère uniquement les items disponibles du menu"
+							},
+							"response": []
+						},
+						{
+							"name": "Add Menu Item",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Burger Classic\",\n    \"description\": \"Burger avec steak haché, salade, tomate et sauce maison\",\n    \"price\": 12.50,\n    \"category\": \"MAIN\",\n    \"isAvailable\": true,\n    \"preparationTime\": 15\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/restaurants/1/menu",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "restaurants", "1", "menu"]
+								},
+								"description": "Ajoute un nouvel item au menu d'un restaurant"
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Menu Items (Direct)",
+					"item": [
+						{
+							"name": "Get Menu Item by ID",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/menu-items/1",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "menu-items", "1"]
+								},
+								"description": "Récupère un item du menu par son ID"
+							},
+							"response": []
+						},
+						{
+							"name": "Update Menu Item",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"Burger Deluxe\",\n    \"description\": \"Burger premium avec double steak, bacon et fromage\",\n    \"price\": 15.90,\n    \"category\": \"MAIN\",\n    \"isAvailable\": true,\n    \"preparationTime\": 20\n}"
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/menu-items/1",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "menu-items", "1"]
+								},
+								"description": "Met à jour un item du menu"
+							},
+							"response": []
+						},
+						{
+							"name": "Delete Menu Item",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/menu-items/1",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "menu-items", "1"]
+								},
+								"description": "Supprime un item du menu"
+							},
+							"response": []
+						},
+						{
+							"name": "Toggle Item Availability",
+							"request": {
+								"method": "PATCH",
+								"header": [],
+								"url": {
+									"raw": "{{baseUrl}}/api/menu-items/1/toggle",
+									"host": ["{{baseUrl}}"],
+									"path": ["api", "menu-items", "1", "toggle"]
+								},
+								"description": "Change la disponibilité d'un item"
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Order Service",
+			"description": "Gestion des commandes (routes protégées)",
+			"item": [
+				{
+					"name": "Create Order",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": 1,\n    \"restaurantId\": 1,\n    \"deliveryAddress\": \"25 Rue de la Paix, 75002 Paris\",\n    \"notes\": \"Sonner à l'interphone\",\n    \"items\": [\n        {\n            \"menuItemId\": 1,\n            \"menuItemName\": \"Burger Classic\",\n            \"quantity\": 2,\n            \"unitPrice\": 12.50\n        },\n        {\n            \"menuItemId\": 2,\n            \"menuItemName\": \"Frites\",\n            \"quantity\": 1,\n            \"unitPrice\": 4.00\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders"]
+						},
+						"description": "Crée une nouvelle commande"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Orders",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders"]
+						},
+						"description": "Liste toutes les commandes"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Order by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1"]
+						},
+						"description": "Récupère les détails d'une commande"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Orders by User",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/user/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "user", "1"]
+						},
+						"description": "Liste les commandes d'un utilisateur"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Orders by Restaurant",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/restaurant/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "restaurant", "1"]
+						},
+						"description": "Liste les commandes d'un restaurant"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Orders by Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/status/PENDING",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "status", "PENDING"]
+						},
+						"description": "Liste les commandes par statut. Statuts: PENDING, CONFIRMED, PREPARING, READY, IN_DELIVERY, DELIVERED, CANCELLED"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Order Status",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"CONFIRMED\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1/status",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1", "status"]
+						},
+						"description": "Met à jour le statut d'une commande"
+					},
+					"response": []
+				},
+				{
+					"name": "Confirm Order",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1/confirm",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1", "confirm"]
+						},
+						"description": "Confirme une commande"
+					},
+					"response": []
+				},
+				{
+					"name": "Prepare Order",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1/prepare",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1", "prepare"]
+						},
+						"description": "Met une commande en préparation"
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Order Ready",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1/ready",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1", "ready"]
+						},
+						"description": "Marque une commande comme prête"
+					},
+					"response": []
+				},
+				{
+					"name": "Deliver Order",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1/deliver",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1", "deliver"]
+						},
+						"description": "Met une commande en livraison"
+					},
+					"response": []
+				},
+				{
+					"name": "Complete Order",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1/complete",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1", "complete"]
+						},
+						"description": "Marque une commande comme livrée"
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel Order",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "1"]
+						},
+						"description": "Annule une commande"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Delivery Service",
+			"description": "Gestion des livraisons (routes protégées)",
+			"item": [
+				{
+					"name": "Create Delivery",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"orderId\": 1,\n    \"restaurantId\": 1,\n    \"restaurantName\": \"Le Gourmet\",\n    \"pickupAddress\": \"10 Avenue des Champs-Élysées, 75008 Paris\",\n    \"deliveryAddress\": \"25 Rue de la Paix, 75002 Paris\",\n    \"customerName\": \"John Doe\",\n    \"customerPhone\": \"+33612345678\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries"]
+						},
+						"description": "Crée une nouvelle livraison"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Deliveries",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries"]
+						},
+						"description": "Liste toutes les livraisons"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Pending Deliveries",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/pending",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "pending"]
+						},
+						"description": "Liste les livraisons en attente d'assignation"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Delivery by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "1"]
+						},
+						"description": "Récupère les détails d'une livraison"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Delivery by Order",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/order/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "order", "1"]
+						},
+						"description": "Récupère la livraison associée à une commande"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Deliveries by Driver",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/driver/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "driver", "1"]
+						},
+						"description": "Liste les livraisons d'un livreur"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Deliveries by Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/status/PENDING",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "status", "PENDING"]
+						},
+						"description": "Liste les livraisons par statut. Statuts: PENDING, ASSIGNED, PICKED_UP, IN_TRANSIT, DELIVERED"
+					},
+					"response": []
+				},
+				{
+					"name": "Assign Driver",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"driverId\": 5,\n    \"driverName\": \"Pierre Martin\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/1/assign",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "1", "assign"]
+						},
+						"description": "Assigne un livreur à une livraison"
+					},
+					"response": []
+				},
+				{
+					"name": "Pickup Order",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/1/pickup",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "1", "pickup"]
+						},
+						"description": "Marque la commande comme récupérée au restaurant"
+					},
+					"response": []
+				},
+				{
+					"name": "Start Delivery",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/1/start",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "1", "start"]
+						},
+						"description": "Démarre la livraison (en route vers le client)"
+					},
+					"response": []
+				},
+				{
+					"name": "Complete Delivery",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/1/complete",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "1", "complete"]
+						},
+						"description": "Marque la livraison comme terminée"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Location",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"location\": \"48.8566,2.3522\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/deliveries/1/location",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "deliveries", "1", "location"]
+						},
+						"description": "Met à jour la position du livreur"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Review Service (Notes)",
+			"description": "Gestion des avis et notes (routes protégées)",
+			"item": [
+				{
+					"name": "Create Review",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": 1,\n    \"userName\": \"John Doe\",\n    \"restaurantId\": 1,\n    \"orderId\": 1,\n    \"rating\": 5,\n    \"comment\": \"Excellente nourriture et service rapide !\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews"]
+						},
+						"description": "Crée un nouvel avis"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Reviews",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews"]
+						},
+						"description": "Liste tous les avis"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Review by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews", "1"]
+						},
+						"description": "Récupère un avis par son ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Reviews by Restaurant",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews/restaurant/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews", "restaurant", "1"]
+						},
+						"description": "Liste les avis d'un restaurant"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Restaurant Stats",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews/restaurant/1/stats",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews", "restaurant", "1", "stats"]
+						},
+						"description": "Récupère les statistiques de notation d'un restaurant"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Reviews by User",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews/user/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews", "user", "1"]
+						},
+						"description": "Liste les avis d'un utilisateur"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Review",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"rating\": 4,\n    \"comment\": \"Très bon mais un peu long à arriver\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews", "1"]
+						},
+						"description": "Met à jour un avis"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Review",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/reviews/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "reviews", "1"]
+						},
+						"description": "Supprime un avis"
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
